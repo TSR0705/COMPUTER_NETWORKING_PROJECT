@@ -1,0 +1,3484 @@
+METROSHIELD — DEVICE CONFIGURATION BACKUP
+Source: "show running-config" captured from every router and switch in MetroShield_Final_Annotated.pkt
+Cisco Packet Tracer 9.0.1.0858 | captured 5 Nov 2026 after "write memory" on each device (startup-config = running-config)
+Includes the two Packet Tracer fixes described in MetroShield_Build_Notes.txt (transport input all; OSPF area ranges removed).
+Passwords appear as IOS stored them (type 5 / type 7). Lab passwords are listed in the research report, Deliverable 14.
+
+DEVICES (28): GOV-CORE, GOV-IGW, INET-R, EOC-BR, EOC-ABR1, EOC-ABR2, EOC-FIRE, HLT-BR, HLT-HOSP, HLT-PHC, MUN-BR, MUN-ZONE, POL-BR, POL-STN, LEG-R1, LEG-R2, EOC-HQ-SW, DEOC-SW, FIRE-CTRL-SW, FIRE-CREW-SW, HLT-HUB-SW, HLT-HOSP-SW, HLT-PHC-SW, MUN-ICCC-SW, MUN-SHELTER-SW, POL-CTRL-SW, POL-STN-SW, INET-SW
+
+!=================================================================================
+! GOV-CORE
+!=================================================================================
+Building configuration...
+
+Current configuration : 2133 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname GOV-CORE
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username MUN-BR password 7 080C7F5E08095747405D
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524BJ14-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID / management
+ ip address 10.0.255.1 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description eBGP to HLT-BR AS65020
+ ip address 10.0.0.5 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description eBGP to POL-BR AS65040
+ ip address 10.0.0.13 255.255.255.252
+duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description To GOV-IGW Internet gateway
+ ip address 10.0.0.17 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface Serial0/0/0
+ description PPP-PAP leased line eBGP to MUN-BR AS65030
+ bandwidth 2048
+ ip address 10.0.0.9 255.255.255.252
+ encapsulation ppp
+ ppp authentication pap
+ ppp pap sent-username GOV-CORE password 0 MSpap2026
+ clock rate 2000000
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface GigabitEthernet0/1/0
+ description FIBER eBGP to EOC-BR AS65010
+ ip address 10.0.0.1 255.255.255.252
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router bgp 65000
+ bgp log-neighbor-changes
+ no synchronization
+ neighbor 10.0.0.2 remote-as 65010
+ neighbor 10.0.0.6 remote-as 65020
+ neighbor 10.0.0.10 remote-as 65030
+ neighbor 10.0.0.14 remote-as 65040
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.0.0.18 
+ip route 10.0.0.0 255.0.0.0 Null0 
+ip route 172.16.0.0 255.240.0.0 Null0 
+ip route 192.168.0.0 255.255.0.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield GOV-CORE - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ login local
+!
+!
+!
+end
+
+!=================================================================================
+! GOV-IGW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1814 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname GOV-IGW
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO1941/K9 sn FTX15240501-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description NAT INSIDE to GOV-CORE
+ ip address 10.0.0.18 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description NAT OUTSIDE to INET-R
+ ip address 198.51.100.1 255.255.255.252
+ ip nat outside
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip nat pool HEALTH-POOL 203.0.113.17 203.0.113.22 netmask 255.255.255.248
+ip nat pool PAT-POOL 203.0.113.33 203.0.113.33 netmask 255.255.255.252
+ip nat inside source list 20 pool HEALTH-POOL
+ip nat inside source list 30 pool PAT-POOL overload
+ip nat inside source static 10.10.0.194 203.0.113.10 
+ip classless
+ip route 10.0.0.0 255.0.0.0 10.0.0.17 
+ip route 192.168.0.0 255.255.0.0 10.0.0.17 
+ip route 0.0.0.0 0.0.0.0 198.51.100.2 
+ip route 203.0.113.0 255.255.255.0 Null0 
+!
+ip flow-export version 9
+!
+!
+access-list 20 permit 10.20.0.0 0.0.255.255
+access-list 30 deny host 10.10.0.194
+access-list 30 permit 10.10.0.0 0.0.255.255
+access-list 30 permit 10.30.0.0 0.0.255.255
+access-list 30 permit 10.40.0.0 0.0.255.255
+access-list 30 permit 192.168.50.0 0.0.0.255
+!
+banner motd ^CMetroShield GOV-IGW - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ login local
+!
+!
+!
+end
+
+!=================================================================================
+! INET-R
+!=================================================================================
+Building configuration...
+
+Current configuration : 1063 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname INET-R
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524G8GK-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description To GOV-IGW (carrier Internet gateway)
+ ip address 198.51.100.2 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Public server LAN
+ ip address 192.0.2.1 255.255.255.0
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip classless
+ip route 203.0.113.0 255.255.255.0 198.51.100.1 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield INET-R - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! EOC-BR
+!=================================================================================
+Building configuration...
+
+Current configuration : 2729 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname EOC-BR
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO2911/K9 sn FTX15249G49-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.10.0.241 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Area 0 to EOC-ABR1
+ ip address 10.10.0.217 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Area 0 to EOC-ABR2
+ ip address 10.10.0.221 255.255.255.252
+ duplex auto
+speed auto
+!
+interface GigabitEthernet0/2
+ description Trunk to EOC-HQ-SW (router-on-a-stick)
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2.10
+ description VLAN 10 DISPATCH gateway
+ encapsulation dot1Q 10
+ ip address 10.10.0.1 255.255.255.128
+!
+interface GigabitEthernet0/2.20
+ description VLAN 20 OPERATIONS gateway
+ encapsulation dot1Q 20
+ ip address 10.10.0.129 255.255.255.192
+!
+interface GigabitEthernet0/2.30
+ description VLAN 30 SERVERS gateway
+ encapsulation dot1Q 30
+ ip address 10.10.0.193 255.255.255.240
+!
+interface GigabitEthernet0/2.99
+ description VLAN 99 MGMT gateway
+ encapsulation dot1Q 99
+ ip address 10.10.0.209 255.255.255.248
+!
+interface Serial0/0/0
+ description HDLC mutual-aid eBGP to HLT-BR AS65020
+ bandwidth 2048
+ ip address 10.10.255.253 255.255.255.252
+ clock rate 2000000
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface GigabitEthernet0/1/0
+ description FIBER eBGP to GOV-CORE AS65000
+ ip address 10.0.0.2 255.255.255.252
+!
+interface Vlan1
+no ip address
+ shutdown
+!
+router ospf 10
+ router-id 10.10.0.241
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/2.10
+ passive-interface GigabitEthernet0/2.20
+ passive-interface GigabitEthernet0/2.30
+ passive-interface GigabitEthernet0/2.99
+ network 10.10.0.0 0.0.0.255 area 0
+ default-information originate
+!
+router bgp 65010
+ bgp log-neighbor-changes
+ no synchronization
+ neighbor 10.0.0.1 remote-as 65000
+ neighbor 10.10.255.254 remote-as 65020
+ network 10.10.0.0 mask 255.255.0.0
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.0.0.1 
+ip route 0.0.0.0 0.0.0.0 10.10.255.254 250
+ip route 10.10.0.0 255.255.0.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield EOC-BR - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+login local
+!
+!
+!
+end
+
+!=================================================================================
+! EOC-ABR1
+!=================================================================================
+Building configuration...
+
+Current configuration : 1419 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname EOC-ABR1
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO2911/K9 sn FTX152436UM-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.10.0.242 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Area 0 to EOC-BR
+ ip address 10.10.0.218 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Area 0 to EOC-ABR2
+ ip address 10.10.0.225 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description Area 1 to EOC-FIRE
+ip address 10.10.1.97 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 10
+ router-id 10.10.0.242
+ log-adjacency-changes
+ network 10.10.0.216 0.0.0.3 area 0
+ network 10.10.0.224 0.0.0.3 area 0
+ network 10.10.0.242 0.0.0.0 area 0
+ network 10.10.1.96 0.0.0.3 area 1
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield EOC-ABR1 - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! EOC-ABR2
+!=================================================================================
+Building configuration...
+
+Current configuration : 1951 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname EOC-ABR2
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO2911/K9 sn FTX15241TX1-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.10.0.243 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Area 0 to EOC-BR
+ ip address 10.10.0.222 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Area 0 to EOC-ABR1
+ ip address 10.10.0.226 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description Trunk to DEOC-SW (router-on-a-stick)
+no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2.40
+ description VLAN 40 DEOC-CONTROL gateway
+ encapsulation dot1Q 40
+ ip address 10.10.2.1 255.255.255.128
+!
+interface GigabitEthernet0/2.50
+ description VLAN 50 DEOC-RELIEF gateway
+ encapsulation dot1Q 50
+ ip address 10.10.2.129 255.255.255.192
+!
+interface GigabitEthernet0/2.98
+ description VLAN 98 DEOC-MGMT gateway
+ encapsulation dot1Q 98
+ ip address 10.10.2.193 255.255.255.248
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 10
+ router-id 10.10.0.243
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/2.40
+ passive-interface GigabitEthernet0/2.50
+ passive-interface GigabitEthernet0/2.98
+ network 10.10.0.220 0.0.0.3 area 0
+ network 10.10.0.224 0.0.0.3 area 0
+ network 10.10.0.243 0.0.0.0 area 0
+ network 10.10.2.0 0.0.0.255 area 2
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield EOC-ABR2 - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! EOC-FIRE
+!=================================================================================
+Building configuration...
+
+Current configuration : 1380 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname EOC-FIRE
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO2911/K9 sn FTX152405HW-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.10.1.241 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Area 1 to EOC-ABR1
+ ip address 10.10.1.98 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Fire Control LAN
+ ip address 10.10.1.1 255.255.255.192
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description Fire Crew LAN
+ip address 10.10.1.65 255.255.255.224
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 10
+ router-id 10.10.1.241
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/1
+ passive-interface GigabitEthernet0/2
+ network 10.10.1.0 0.0.0.255 area 1
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield EOC-FIRE - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-BR
+!=================================================================================
+Building configuration...
+
+Current configuration : 2219 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-BR
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524ARR1-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.20.1.241 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description eBGP to GOV-CORE AS65000
+ ip address 10.0.0.6 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Hub-hospital LAN
+ip address 10.20.0.1 255.255.255.0
+ duplex auto
+ speed auto
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:20:1::1/64
+ ipv6 eigrp 100
+!
+interface GigabitEthernet0/2
+ description EIGRP to HLT-HOSP
+ ip address 10.20.1.161 255.255.255.252
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:20:F1::1/64
+ ipv6 eigrp 100
+!
+interface Serial0/0/0
+ description HDLC mutual-aid eBGP to EOC-BR AS65010
+ bandwidth 2048
+ ip address 10.10.255.254 255.255.255.252
+!
+interface Serial0/0/1
+ description HDLC 2 Mb/s leased line to HLT-PHC
+bandwidth 2048
+ ip address 10.20.1.165 255.255.255.252
+ ipv6 address 2001:DB8:20:F2::1/64
+ ipv6 eigrp 100
+ clock rate 2000000
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router eigrp 100
+ redistribute static 
+ passive-interface GigabitEthernet0/1
+ network 10.20.0.0 0.0.255.255
+!
+router bgp 65020
+ bgp log-neighbor-changes
+ no synchronization
+ neighbor 10.0.0.5 remote-as 65000
+ neighbor 10.10.255.253 remote-as 65010
+ network 10.20.0.0 mask 255.255.0.0
+!
+ipv6 router eigrp 100
+ eigrp router-id 10.20.1.241
+ no shutdown 
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.0.0.5 
+ip route 0.0.0.0 0.0.0.0 Null0 254
+ip route 10.20.0.0 255.255.0.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield HLT-BR - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ login local
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-HOSP
+!=================================================================================
+Building configuration...
+
+Current configuration : 1667 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-HOSP
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524F0BV-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.20.1.242 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description EIGRP to HLT-BR
+ ip address 10.20.1.162 255.255.255.252
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:20:F1::2/64
+ ipv6 eigrp 100
+!
+interface GigabitEthernet0/1
+ description Second-hospital LAN
+ ip address 10.20.1.1 255.255.255.128
+ duplex auto
+speed auto
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:20:2::1/64
+ ipv6 eigrp 100
+!
+interface Serial0/0/0
+ description HDLC 1 Mb/s leased line to HLT-PHC
+ bandwidth 1024
+ ip address 10.20.1.169 255.255.255.252
+ ipv6 address 2001:DB8:20:F3::1/64
+ ipv6 eigrp 100
+ clock rate 1000000
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router eigrp 100
+ passive-interface GigabitEthernet0/1
+ network 10.20.0.0 0.0.255.255
+!
+ipv6 router eigrp 100
+ eigrp router-id 10.20.1.242
+ no shutdown 
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield HLT-HOSP - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-PHC
+!=================================================================================
+Building configuration...
+
+Current configuration : 1639 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-PHC
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO1941/K9 sn FTX15241O15-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.20.1.243 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description PHC telemedicine LAN
+ ip address 10.20.1.129 255.255.255.224
+ duplex auto
+ speed auto
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:20:3::1/64
+ ipv6 eigrp 100
+!
+interface GigabitEthernet0/1
+ no ip address
+ duplex auto
+speed auto
+ shutdown
+!
+interface Serial0/0/0
+ description HDLC 2 Mb/s to HLT-BR
+ bandwidth 2048
+ ip address 10.20.1.166 255.255.255.252
+ ipv6 address 2001:DB8:20:F2::2/64
+ ipv6 eigrp 100
+!
+interface Serial0/0/1
+ description HDLC 1 Mb/s to HLT-HOSP
+ bandwidth 1024
+ ip address 10.20.1.170 255.255.255.252
+ ipv6 address 2001:DB8:20:F3::2/64
+ ipv6 eigrp 100
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router eigrp 100
+passive-interface GigabitEthernet0/0
+ network 10.20.0.0 0.0.255.255
+!
+ipv6 router eigrp 100
+ eigrp router-id 10.20.1.243
+ no shutdown 
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield HLT-PHC - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! MUN-BR
+!=================================================================================
+Building configuration...
+
+Current configuration : 1880 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname MUN-BR
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username GOV-CORE password 7 080C7F5E08095747405D
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524863O-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID / mgmt
+ ip address 10.30.0.241 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description ICCC LAN
+ ip address 10.30.0.1 255.255.255.128
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description RIPv2 to MUN-ZONE
+ ip address 10.30.0.193 255.255.255.252
+duplex auto
+ speed auto
+!
+interface Serial0/0/0
+ description PPP-PAP leased line eBGP to GOV-CORE AS65000
+ bandwidth 2048
+ ip address 10.0.0.10 255.255.255.252
+ encapsulation ppp
+ ppp authentication pap
+ ppp pap sent-username MUN-BR password 0 MSpap2026
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router bgp 65030
+ bgp log-neighbor-changes
+no synchronization
+ neighbor 10.0.0.9 remote-as 65000
+ network 10.30.0.0 mask 255.255.0.0
+ network 192.168.50.0
+!
+router rip
+ version 2
+ passive-interface GigabitEthernet0/0
+ passive-interface Serial0/0/0
+ network 10.0.0.0
+ default-information originate
+ no auto-summary
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 Serial0/0/0 
+ip route 10.30.0.0 255.255.0.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield MUN-BR - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ login local
+!
+!
+!
+end
+
+!=================================================================================
+! MUN-ZONE
+!=================================================================================
+Building configuration...
+
+Current configuration : 1771 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname MUN-ZONE
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+ip dhcp excluded-address 10.30.0.129 10.30.0.139
+!
+ip dhcp pool SHELTER
+ network 10.30.0.128 255.255.255.192
+ default-router 10.30.0.129
+ dns-server 10.10.0.195
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username LEG-R1 password 7 080C7F4D0118154542595A
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524Z7C2-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID / mgmt
+ ip address 10.30.0.242 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description RIPv2 to MUN-BR
+ ip address 10.30.0.194 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+description Relief shelter LAN (DHCP)
+ ip address 10.30.0.129 255.255.255.192
+ duplex auto
+ speed auto
+!
+interface Serial0/0/0
+ description PPP-CHAP 128 kb/s to legacy LEG-R1
+ bandwidth 128
+ ip address 10.30.0.197 255.255.255.252
+ encapsulation ppp
+ ppp authentication chap
+ clock rate 128000
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router rip
+ version 2
+ redistribute static 
+ passive-interface GigabitEthernet0/1
+ passive-interface Serial0/0/0
+ network 10.0.0.0
+ no auto-summary
+!
+ip classless
+ip route 192.168.50.0 255.255.255.0 Serial0/0/0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield MUN-ZONE - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! POL-BR
+!=================================================================================
+Building configuration...
+
+Current configuration : 1661 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname POL-BR
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username admin secret 5 $1$mERr$GAla1y4taNCacTbP9SzpG.
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524153K-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name metroshield.test
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.40.0.241 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description eBGP to GOV-CORE AS65000
+ ip address 10.0.0.14 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Police control-room LAN
+ ip address 10.40.0.1 255.255.255.128
+ duplex auto
+speed auto
+!
+interface GigabitEthernet0/2
+ description OSPF area 0 to POL-STN
+ ip address 10.40.0.193 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 40
+ router-id 10.40.0.241
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/1
+ network 10.40.0.0 0.0.255.255 area 0
+ default-information originate
+!
+router bgp 65040
+ bgp log-neighbor-changes
+ no synchronization
+neighbor 10.0.0.13 remote-as 65000
+ network 10.40.0.0 mask 255.255.0.0
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.0.0.13 
+ip route 10.40.0.0 255.255.0.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield POL-BR - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ login local
+!
+!
+!
+end
+
+!=================================================================================
+! POL-STN
+!=================================================================================
+Building configuration...
+
+Current configuration : 1228 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname POL-STN
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524TPU2-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router-ID
+ ip address 10.40.0.242 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description OSPF area 0 to POL-BR
+ ip address 10.40.0.194 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description Police station LAN
+ ip address 10.40.0.129 255.255.255.192
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+shutdown
+!
+router ospf 40
+ router-id 10.40.0.242
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/1
+ network 10.40.0.0 0.0.255.255 area 0
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield POL-STN - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! LEG-R1
+!=================================================================================
+Building configuration...
+
+Current configuration : 1533 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname LEG-R1
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+username MUN-ZONE password 7 080C7F4D0118154542595A
+!
+!
+license udi pid CISCO1941/K9 sn FTX1524VV58-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description Outpost LAN A (PC on crossover)
+ ip address 192.168.50.33 255.255.255.224
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface Serial0/0/0
+ description PPP-CHAP uplink to MUN-ZONE (not in RIPv1)
+ bandwidth 128
+ ip address 10.30.0.198 255.255.255.252
+encapsulation ppp
+ ppp authentication chap
+!
+interface Serial0/0/1
+ description HDLC 64 kb/s to LEG-R2
+ bandwidth 64
+ ip address 192.168.50.65 255.255.255.224
+ clock rate 64000
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router rip
+ version 1
+ passive-interface GigabitEthernet0/0
+ network 192.168.50.0
+ default-information originate
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 Serial0/0/0 
+ip route 192.168.50.0 255.255.255.0 Null0 
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield LEG-R1 - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! LEG-R2
+!=================================================================================
+Building configuration...
+
+Current configuration : 1219 bytes
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname LEG-R2
+!
+!
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+!
+license udi pid CISCO1941/K9 sn FTX152437BF-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description Outpost LAN B (hub)
+ ip address 192.168.50.97 255.255.255.224
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface Serial0/0/0
+ description HDLC to LEG-R1
+ bandwidth 64
+ ip address 192.168.50.66 255.255.255.224
+!
+interface Serial0/0/1
+no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router rip
+ version 1
+ passive-interface GigabitEthernet0/0
+ network 192.168.50.0
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd ^CMetroShield LEG-R2 - authorised emergency-network staff only^C
+!
+!
+!
+!
+line con 0
+ exec-timeout 15 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line aux 0
+!
+line vty 0 4
+ exec-timeout 15 0
+ password 7 080C7F033F0D1C4544
+ login
+ transport input telnet
+!
+!
+!
+end
+
+!=================================================================================
+! EOC-HQ-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 4035 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname EOC-HQ-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-DISPATCH1 FastEthernet0
+ switchport access vlan 10
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+ description to PC-DISPATCH2 FastEthernet0
+ switchport access vlan 10
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/3
+ description to PC-OPS1 FastEthernet0
+ switchport access vlan 20
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/4
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+shutdown
+!
+interface FastEthernet0/5
+ description to SRV-EOC-WEB FastEthernet0
+ switchport access vlan 30
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/6
+ description to SRV-EOC-DNS FastEthernet0
+ switchport access vlan 30
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/7
+ description to SRV-EOC-FTP FastEthernet0
+ switchport access vlan 30
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/8
+ description to SRV-EOC-MAIL FastEthernet0
+switchport access vlan 30
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/9
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/10
+ description to PC-NOC FastEthernet0
+ switchport access vlan 99
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/11
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/12
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/13
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/14
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/15
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+shutdown
+!
+interface FastEthernet0/16
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/17
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/18
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/19
+ description UNUSED - parked
+switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/20
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/21
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/22
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/23
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/24
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet0/1
+ description to EOC-BR GigabitEthernet0/2
+ switchport trunk allowed vlan 10,20,30,99
+ switchport mode trunk
+!
+interface GigabitEthernet0/2
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan99
+ description Management SVI
+ ip address 10.10.0.210 255.255.255.248
+!
+ip default-gateway 10.10.0.209
+!
+banner motd ^CMetroShield EOC-HQ-SW - authorised staff only^C
+!
+!
+!
+line con 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ password 7 080C7F033F0D1C4544
+login
+line vty 5 15
+ password 7 080C7F033F0D1C4544
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! DEOC-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 3884 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname DEOC-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-DEOC-CTRL FastEthernet0
+ switchport access vlan 40
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+ description to PC-DEOC-RELIEF FastEthernet0
+ switchport access vlan 50
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/3
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/4
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+shutdown
+!
+interface FastEthernet0/5
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/6
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/7
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/8
+ description UNUSED - parked
+switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/9
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/10
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/11
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/12
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/13
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/14
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/15
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+shutdown
+!
+interface FastEthernet0/16
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/17
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/18
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/19
+ description UNUSED - parked
+switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/20
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/21
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/22
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/23
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/24
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet0/1
+ description to EOC-ABR2 GigabitEthernet0/2
+ switchport trunk allowed vlan 40,50,98
+ switchport mode trunk
+!
+interface GigabitEthernet0/2
+ description UNUSED - parked
+ switchport access vlan 999
+ switchport mode access
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan98
+ description Management SVI
+ ip address 10.10.2.194 255.255.255.248
+!
+ip default-gateway 10.10.2.193
+!
+banner motd ^CMetroShield DEOC-SW - authorised staff only^C
+!
+!
+!
+line con 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ password 7 080C7F033F0D1C4544
+login
+line vty 5 15
+ password 7 080C7F033F0D1C4544
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! FIRE-CTRL-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1432 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname FIRE-CTRL-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-FIRECTRL FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to EOC-FIRE GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield FIRE-CTRL-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! FIRE-CREW-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1432 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname FIRE-CREW-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-FIRECREW FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to EOC-FIRE GigabitEthernet0/2
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield FIRE-CREW-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-HUB-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1425 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-HUB-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-HUBHOSP FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to HLT-BR GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield HLT-HUB-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-HOSP-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1427 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-HOSP-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-HOSP2 FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to HLT-HOSP GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield HLT-HOSP-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! HLT-PHC-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1422 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HLT-PHC-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-PHC FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to HLT-PHC GigabitEthernet0/0
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield HLT-PHC-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! MUN-ICCC-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1424 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname MUN-ICCC-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-ICCC FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to MUN-BR GigabitEthernet0/0
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield MUN-ICCC-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! MUN-SHELTER-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1493 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname MUN-SHELTER-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-SHELTER FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+ description to AP-SHELTER Port 0
+ switchport mode access
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to MUN-ZONE GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield MUN-SHELTER-SW - authorised staff only^C
+!
+!
+!
+line con 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! POL-CTRL-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1427 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname POL-CTRL-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-POLCTRL FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to POL-BR GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield POL-CTRL-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! POL-STN-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1425 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname POL-STN-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to PC-POLSTN FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to POL-STN GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield POL-STN-SW - authorised staff only^C
+!
+!
+!
+line con 0
+password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+
+!=================================================================================
+! INET-SW
+!=================================================================================
+Building configuration...
+
+Current configuration : 1598 bytes
+!
+version 12.2
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname INET-SW
+!
+enable secret 5 $1$mERr$lNkR.uhrQP26fD5lub6EO0
+!
+!
+!
+no ip domain-lookup
+!
+!
+!
+spanning-tree mode pvst
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ description to SRV-INET-WEB FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+ description to SRV-INET-DNS FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/3
+ description to PC-INET FastEthernet0
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description to INET-R GigabitEthernet0/1
+ switchport mode access
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+banner motd ^CMetroShield INET-SW - authorised staff only^C
+!
+!
+!
+line con 0
+ password 7 080C7F032A160B4544
+ logging synchronous
+ login
+!
+line vty 0 4
+ login
+line vty 5 15
+ login
+!
+!
+!
+!
+end
+

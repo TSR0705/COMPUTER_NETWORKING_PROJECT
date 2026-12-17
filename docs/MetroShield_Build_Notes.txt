@@ -1,0 +1,197 @@
+METROSHIELD — BUILD NOTES, DEVIATIONS AND PACKET TRACER LIMITATIONS
+Project file : MetroShield_Final_Annotated.pkt (Cisco Packet Tracer 9.0.1.0858, Windows)
+Source       : "MetroShield multi AS network design" research report (final verified design, Deliverables 8–21, Part 21)
+Built        : 4–5 Nov 2026 (IST)
+
+====================================================================================================
+1. HOW THE PROJECT WAS BUILT
+====================================================================================================
+- The project was built and saved inside the real Packet Tracer 9.0.1 application on this laptop. It was not
+  generated as a text file and renamed. It was saved with File > Save As and reopens normally.
+- Packet Tracer's built-in Scripting interface (Extensions > Scripting > File Script Module, IPC API) did the
+  repetitive work inside Packet Tracer:
+    * placing each device and inserting its modules with the router powered off;
+    * cabling;
+    * typing every configuration line into each device's console exactly as a student would type it;
+    * setting PC and server IP settings and services;
+    * drawing the annotation layer.
+  Every IOS line went through the normal CLI parser, so any rejected command produced a real "% Invalid input"
+  message. All such messages were logged and are listed in section 3.
+- The router and switch configurations are the report's Deliverable 14/15 blocks, generated from the same data
+  model. The only exceptions are the two fixes in section 3. The as-built configurations are in
+  MetroShield_Device_Config_Backup.txt.
+- After the build, the helper script module was removed from the file before the final save, so the .pkt
+  contains no automation code.
+
+====================================================================================================
+2. INVENTORY AND CABLING AS BUILT (all counts checked in Packet Tracer)
+====================================================================================================
+Devices placed (56) and modules:
+
+| Item | Quantity | Notes |
+|---|---:|---|
+| Cisco 2911 | 7 | GOV-CORE, EOC-BR, EOC-ABR1, EOC-ABR2, EOC-FIRE, HLT-BR, POL-BR |
+| Cisco 1941 | 9 | GOV-IGW, INET-R, HLT-HOSP, HLT-PHC, MUN-BR, MUN-ZONE, POL-STN, LEG-R1, LEG-R2 |
+| 2960-24TT | 12 | |
+| Hub-PT | 1 | |
+| AccessPoint-PT | 1 | |
+| PC-PT | 19 | |
+| Laptop-PT | 1 | WPC300N fitted; default wired NIC removed |
+| Server-PT | 6 | |
+| HWIC-2T | 9 | Slot 0/0, giving Serial0/0/0–0/0/1 |
+| HWIC-1GE-SFP | 2 | Slot 0/1 on GOV-CORE and EOC-BR, giving GigabitEthernet0/1/0 |
+| GLC-LH-SMD | 2 | In the SFP slot 0/1/0 |
+
+Connections: 57 wired links were created through the API and all returned success, plus 1 wireless
+association, for 58 in total (matching Deliverable 11). By type:
+- 1 single-mode fibre (GOV-CORE Gi0/1/0 to EOC-BR Gi0/1/0).
+- Copper crossover for router-to-router and router-to-PC links.
+- Copper straight-through for all switch, hub and AP links.
+- 6 serial DCE/DTE links. The DCE end was attached first, and the DCE end is confirmed by
+  "show controllers serial" in the test results.
+
+Hostnames: every router and switch carries its research hostname. Every PC, server, laptop, hub and AP display
+name matches the research inventory. No device is left as Router0, PC0 or similar.
+
+PT 9.0.1 automatically added five "Power Distribution Device" objects for its physical-view power model. They are
+not part of the MetroShield design, are not shown on the logical topology, and were left as Packet Tracer created
+them.
+
+====================================================================================================
+3. DEVIATIONS AND FIXES (all forced by Packet Tracer 9.0.1 behaviour; D1 and D2 change IOS configuration)
+====================================================================================================
+D1  "transport input ssh telnet" (line vty 0 4) on GOV-CORE, GOV-IGW, EOC-BR, HLT-BR, MUN-BR and POL-BR
+    PT result : "% Invalid input detected" on all six routers.
+    "?" check : "transport input ?" lists: all | none | ssh | telnet. PT accepts only one keyword.
+    Applied   : "transport input all". This allows exactly SSH + Telnet (all = the two protocols PT supports),
+                so the Telnet-vs-SSH comparison is unchanged. Tests A05 (Telnet) and A06 (SSH v2) pass.
+                "transport input all" is the IOS default, so it does not appear in "show running-config".
+
+D2  OSPF "area 1 range 10.10.1.0 255.255.255.0" (EOC-ABR1) and "area 2 range 10.10.2.0 255.255.255.0" (EOC-ABR2)
+    were REMOVED. This is a Packet Tracer 9.0.1 defect, found by testing.
+    Symptom   : After the saved .pkt is reopened, Area 0 receives only the FIRST component subnet of each area
+                (10.10.1.0/26 and 10.10.2.0/25) under the summary's link-state ID.
+                As a result these subnets are unreachable from Area 0 and from every other AS:
+                  - Fire crew LAN 10.10.1.64/27
+                  - DEOC relief LAN 10.10.2.128/26
+                  - DEOC management LAN 10.10.2.192/29
+                The traffic is dropped by EOC-BR's 10.10.0.0/16 Null0 anchor. Observed from PC-DISPATCH1 after
+                reopening: ping 10.10.1.10 and 10.10.2.10 reply; ping 10.10.1.70 and 10.10.2.130 return
+                "Destination host unreachable".
+    Cause     : Each summary has the same network address (= Type-3 link-state ID) as its first component subnet.
+                Real IOS separates the two LSAs (RFC 2328 Appendix E). PT 9.0.1 does not when the file loads.
+                If "area range" is typed live after the file is open, PT does advertise the /24 correctly
+                (seen in the earlier live test runs), but the saved file breaks again on the next open.
+    Applied   : "no area 1 range ..." on EOC-ABR1 and "no area 2 range ..." on EOC-ABR2, then "write memory".
+                The ABRs now advertise every Area 1 and Area 2 subnet as an O IA route. All OSPF passive
+                interfaces are exactly as in the report.
+    Verified  : The file was saved, closed, reopened and allowed to converge. Pings from PC-DISPATCH1 to
+                10.10.1.10, 10.10.1.70, 10.10.2.10 and 10.10.2.130 all reply. All final test runs in
+                MetroShield_Test_Results.txt were taken in this state.
+    Teaching note: OSPF inter-area summarisation can still be shown live in the viva. Type the "area range"
+                command on an ABR after opening the file and show the /24 appearing on EOC-BR. Do not save the
+                file with the ranges in place. Route summarisation is also always visible in BGP: each AS
+                advertises one /16 aggregate anchored by a Null0 static.
+    (An earlier interim workaround — making EOC-ABR2 Gi0/2.98 non-passive — was tried during testing and then
+     undone, because it did not survive a reload; the raw evidence is in the Appendix of the test results.)
+
+D3  LAPTOP-SHELTER Wi-Fi client settings (found after the first close/reopen, then fixed)
+    Symptom   : After reopening, the laptop showed SSID "Default", no association, and the APIPA address 169.254.x.x.
+    Cause     : The SSID/WPA2 key had been pushed through the scripting API at run time. PT keeps those only in
+                memory and does not save them in the .pkt. The AP-SHELTER settings, which are server-side, were saved.
+    Applied   : Re-entered in the GUI: LAPTOP-SHELTER > Config > Wireless0:
+                  - SSID MS-SHELTER
+                  - WPA2-PSK, pass phrase Shelter@2026, AES
+                  - IP configuration: DHCP
+                The laptop associated and obtained 10.30.0.140 from MUN-ZONE, and the address persists after
+                reopening. This matches the report exactly; it is not a design change.
+    Also      : The default FTP account "cisco" on SRV-EOC-FTP was removed again (as the report specifies)
+                before the final save.
+
+No other command was rejected: all other router and switch configuration lines were accepted with zero CLI errors.
+
+====================================================================================================
+4. RESULTS OF THE SIX "CHECK WITH ?" ITEMS FROM THE REPORT
+====================================================================================================
+1. MUN-BR "network 192.168.50.0" (route learned through RIP from MUN-ZONE's redistributed static)
+   WORKS. GOV-CORE shows 192.168.50.0/24 with path 65030.
+2. "network x mask y" anchored by a Null0 static
+   WORKS. All five /16 aggregates appear in "show ip bgp".
+3. "redistribute static" under EIGRP and RIP
+   WORKS. HLT-PHC has "D*EX 0.0.0.0/0", and the RIP routers learn the default and the legacy /24.
+4. HWIC-1GE-SFP interface number on a 2911
+   CONFIRMED as GigabitEthernet0/1/0 (slot 0/1, SFP 0/1/0).
+5. "crypto key generate rsa general-keys modulus 1024"
+   ACCEPTED, and SSH v2 login works (test A06).
+6. "transport input ssh telnet"
+   REJECTED. Replaced by "transport input all" (see D1).
+Also confirmed: floating static "ip route 0.0.0.0 0.0.0.0 Null0 254" is accepted on HLT-BR.
+
+====================================================================================================
+5. PACKET TRACER LIMITATIONS — NOT IMPLEMENTED (as stated in the research report)
+====================================================================================================
+- iBGP, BGP route filtering (prefix-lists, route-maps), aggregate-address and IPv6 BGP are not available in
+  PT BGP. As a result, the EOC-BR to HLT-BR mutual-aid link lets AS65010 and AS65020 carry each other's
+  transit traffic (accepted trade-off, Part 21).
+- Multicast routing (PIM): not implemented. Only the hello multicasts to 224.0.0.5/224.0.0.10 can be observed in
+  Simulation mode.
+- Token Ring: not available in PT (taught as a worked example only).
+- DNS MX records: not available in PT DNS. Mail clients point directly at 10.10.0.197.
+- ALOHA, CSMA/CD maths, CRC, Hamming and ARQ are worked examples (category C), not PT features. The LEG-HUB LAN
+  only gives a visual single-collision-domain demonstration.
+
+====================================================================================================
+6. ANNOTATION / PRESENTATION NOTES
+====================================================================================================
+AS boundaries
+- Colour-coded rectangles, each drawn as an outer line plus an inner line:
+  - Purple: AS65000
+  - Blue: AS65010
+  - Green: AS65020
+  - Orange: AS65030
+  - Red: AS65040
+  - Grey: Legacy
+  - Cyan: Simulated Internet
+- Every boundary has a heading stating its AS number, address block, IGP and BGP role.
+
+Routing areas and domains
+- Shown as dashed ellipses, built from short line segments because the scripting API has no dashed or
+  ellipse primitive. One ellipse each for:
+  - OSPF 10 Area 0, Area 1 and Area 2 (three shades of blue)
+  - EIGRP AS 100
+  - RIPv2
+  - RIPv1
+  - OSPF 40 Area 0
+- EOC-ABR1 and EOC-ABR2 sit on the Area 0 / Area 1 and Area 0 / Area 2 borders.
+- The EIGRP heading states that process 100 is not BGP ASN 65020.
+
+Labels and panels
+- Every router-to-router link (18 notes) carries:
+  - network address
+  - subnet mask
+  - both interfaces and IP addresses
+  - medium and protocol
+  - on serial links: encapsulation, PAP/CHAP, rate, DCE device and configured clock rate
+  - on the Health links: the IPv6 /64
+- A thin grey leader line ties each label to its link where the label had to sit away from the line.
+- LAN, VLAN and host notes give every PC/server name with its IPv4 address (and IPv6 for the Health pilot).
+- Other panels: the wireless panel, NAT panel, eBGP session panel, title block and legend.
+
+PT drawing limits
+- The line-width argument of the drawing API is ignored (all lines render about 1 px). Boundaries use a double
+  outline for emphasis instead. No filled shapes were used, so nothing hides a device or cable.
+- Note text uses PT's fixed note font. When zoomed fully out the topology stays legible as a structure; zoom in to
+  read the labels.
+- The PT logical workspace limits device positions to about 3900 x 3900 units, so the layout was planned
+  inside that area.
+
+MetroShield_Topology_Overview.png
+- PT's own export of the whole logical workspace (Packet Tracer LogicalWorkspace image, 3966 x 3966 px).
+
+====================================================================================================
+7. ITEMS NOT PRODUCED
+====================================================================================================
+- The optional separate .pkt files for the preliminary labs (PT introduction, cable demo, peer-to-peer, topology
+  demo) were not created. Only the main annotated project was built.
+- Telnet/SSH were tested from PC-NOC to one internal and one border router. Other routers use the same
+  vty settings (see the config backup).

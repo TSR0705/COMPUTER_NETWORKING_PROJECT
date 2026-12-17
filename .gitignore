@@ -1,0 +1,14 @@
+# OS / Explorer junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Packet Tracer & Editor backups / temp files
+*.bak
+*.tmp
+*_BACKUP_*.pkt
+~$*.docx
+~$*.pptx
+
+# Build scratch scripts and raw logs
+_build_scripts_and_logs/
